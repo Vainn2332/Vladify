@@ -99,8 +99,11 @@ public class PlaylistServiceTest
         var requesterId = Guid.NewGuid();
         var playlistId = Guid.NewGuid();
         var songId = Guid.NewGuid();
+
         var playlistEntity = _fixture.Create<Playlist>();
+        playlistEntity.Songs = new List<Song>();
         playlistEntity.AuthorId = requesterId;
+
         var songEntity = _fixture.Create<Song>();
         var newPlaylistEntity = _fixture.Create<Playlist>();
         var expectedModel = _fixture.Create<PlaylistModel>();
@@ -120,6 +123,38 @@ public class PlaylistServiceTest
 
         _playlistRepositoryMock.Verify(m => m.AddSongToPlaylistAsync(playlistEntity, songEntity, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task AddSongToPlaylistAsync_Should_NotAddSong_WhenSongAlreadyExists()
+    {
+        var requesterId = Guid.NewGuid();
+        var playlistId = Guid.NewGuid();
+        var songId = Guid.NewGuid();
+
+        var songEntity = _fixture.Create<Song>();
+        songEntity.Id = songId;
+
+        var playlistEntity = _fixture.Create<Playlist>();
+        playlistEntity.AuthorId = requesterId;
+        playlistEntity.Songs = new List<Song>() { songEntity };
+
+        var expectedModel = _fixture.Create<PlaylistModel>();
+
+        _playlistRepositoryMock.Setup(m => m.GetPlaylistAsync(playlistId, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(playlistEntity);
+        _songRepositoryMock.Setup(m => m.GetApprovedSongByIdAsync(songId, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(songEntity);
+        _mapperMock.Setup(m => m.Map<PlaylistModel>(playlistEntity)).Returns(expectedModel);
+
+        var result = await _playlistService.AddSongToPlaylistAsync(playlistId, songId, requesterId, CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result.Should().BeSameAs(expectedModel);
+        result.IsOwner.Should().BeTrue();
+
+        _playlistRepositoryMock.Verify(m => m.AddSongToPlaylistAsync(playlistEntity, songEntity, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
 
     [Fact]
     public async Task GetPlaylistByIdAsync_Should_ReturnPlaylistModel_WhenFound()
