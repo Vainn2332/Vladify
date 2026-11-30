@@ -24,6 +24,9 @@ public class PlaylistService(IPlaylistRepository _repository, ISongRepository _s
     {
         var (playlist, song) = await GetAndValidatePlaylistAndSongAsync(playlistId, songId, requesterId, cancellationToken);
 
+        if (playlist.Songs.Any(s => s.Id == song.Id)) return MapToModel(playlist, requesterId);
+
+
         var newPlaylist = await _repository.AddSongToPlaylistAsync(playlist, song, cancellationToken);
 
         return MapToModel(newPlaylist, requesterId);
