@@ -12,6 +12,7 @@ public class SongProfile : Profile
     {
         CreateMap<SongAddDto, Song>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())
+            .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
             .ForMember(dest => dest.Owner, opt => opt.Ignore())
             .ForMember(dest => dest.Status, opt => opt.Ignore())
             .ForMember(dest => dest.AudioUrl, opt => opt.Ignore())
@@ -31,6 +32,7 @@ public class SongProfile : Profile
             .ForMember(dest => dest.Status, opt => opt.Ignore())
             .ForMember(dest => dest.AuthorId, opt => opt.Ignore())
             .ForMember(dest => dest.Duration, opt => opt.Ignore())
+            .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
             .ForMember(dest => dest.Owner, opt => opt.Ignore())
             .ForMember(dest => dest.Playlists, opt => opt.Ignore())
             .ForMember(dest => dest.AudioUrl, opt => opt.Ignore())
