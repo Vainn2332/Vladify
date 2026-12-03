@@ -17,6 +17,8 @@ await app.Services.EnsureBucketExistenceAsync();
 
 if (app.Environment.IsDevelopment())
 {
+    await app.Services.SeedDatabaseAsync(CancellationToken.None);
+
     app.UseNetworkDelay();
 
     app.MapOpenApi();
