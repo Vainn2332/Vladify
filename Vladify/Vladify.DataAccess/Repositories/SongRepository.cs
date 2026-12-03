@@ -52,7 +52,8 @@ public class SongRepository(ApplicationDbContext context) : Repository<Song>(con
         return _context.Songs
             .Where(s => s.Status == SongStatus.Approved)
             .Include(p => p.Owner)
-            .OrderBy(p => p.Id)
+            .OrderByDescending(p => p.CreatedAt)
+            .ThenByDescending(p => p.Id)
             .ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
     }
 
