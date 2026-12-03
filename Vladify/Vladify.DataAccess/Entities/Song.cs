@@ -15,6 +15,8 @@ public class Song : IBaseEntity
 
     public TimeSpan Duration { get; set; } = TimeSpan.Zero;
 
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
+
     public required string AudioUrl { get; set; }
 
     public required string CoverUrl { get; set; }
