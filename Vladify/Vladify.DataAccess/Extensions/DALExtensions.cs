@@ -8,6 +8,7 @@ using Vladify.DataAccess.Constants;
 using Vladify.DataAccess.Interfaces;
 using Vladify.DataAccess.Options;
 using Vladify.DataAccess.Repositories;
+using Vladify.DataAccess.Seeding;
 using Vladify.DataAccess.Storage;
 
 namespace Vladify.DataAccess.Extensions;
@@ -74,6 +75,7 @@ public static class DalExtensions
         using var scope = services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await context.Database.MigrateAsync();
+        await DatabaseSeeder.SeedAsync(context, CancellationToken.None);
     }
 
     public static async Task EnsureBucketExistenceAsync(this IServiceProvider services)
