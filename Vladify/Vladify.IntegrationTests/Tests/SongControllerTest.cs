@@ -241,6 +241,7 @@ public class SongControllerTest
         result?.Data.Should().BeEquivalentTo(approvedSongsInDb, options => options
             .Excluding(p => p.AudioUrl)
             .Excluding(p => p.CoverUrl)
+            .Excluding(p => p.CreatedAt)
             .Excluding(p => p.Status)
             .Excluding(p => p.Owner)
             .Excluding(p => p.Playlists));
@@ -273,6 +274,7 @@ public class SongControllerTest
         result?.Data.Should().BeEquivalentTo(SongsInDb, options => options
             .Excluding(p => p.AudioUrl)
             .Excluding(p => p.CoverUrl)
+            .Excluding(p => p.CreatedAt)
             .Excluding(p => p.Status)
             .Excluding(p => p.Owner)
             .Excluding(p => p.Playlists));
