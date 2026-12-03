@@ -75,7 +75,13 @@ public static class DalExtensions
         using var scope = services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await context.Database.MigrateAsync();
-        await DatabaseSeeder.SeedAsync(context, CancellationToken.None);
+    }
+
+    public static async Task SeedDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken)
+    {
+        using var scope = services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await DatabaseSeeder.SeedAsync(context, cancellationToken);
     }
 
     public static async Task EnsureBucketExistenceAsync(this IServiceProvider services)
