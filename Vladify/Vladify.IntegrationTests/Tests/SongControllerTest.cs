@@ -152,6 +152,72 @@ public class SongControllerTest
     }
 
     [Fact]
+    public async Task GetAllSongs_ShouldReturnNewestFirst_WhenCreatedAtDiffers()
+    {
+        await _infrastructure.DataResetter.ResetDataAsync();
+
+        var user = _fixture.Create<User>();
+        var baseTime = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+        var songs = _fixture.CreateMany<Song>(3).ToList();
+        for (var i = 0; i < songs.Count; i++)
+        {
+            songs[i].AuthorId = user.Id;
+            songs[i].Status = SongStatus.Approved;
+            songs[i].CreatedAt = baseTime.AddMinutes(i);
+        }
+        user.OwnedSongs = songs;
+        await _infrastructure.DataSeeder.SeedDataAsync(user);
+
+        _infrastructure.Client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", JwtBuilder.GenerateTestJWT());
+
+        using var response = await _infrastructure.Client.GetAsync(
+            $"{TestConstants.SongsApiRoute}?PageNumber=1&PageSize=10");
+        var result = await response.Content.ReadFromJsonAsync<PagedResponse<SongModel>>();
+
+        response.EnsureSuccessStatusCode();
+        result?.Data.Select(s => s.Id).Should().Equal(
+            songs.OrderByDescending(s => s.CreatedAt).Select(s => s.Id));
+    }
+
+    [Fact]
+    public async Task GetAllSongs_Should_NotLoseOrDuplicateSongs_When_CreatedAtIsEqual()
+    {
+        await _infrastructure.DataResetter.ResetDataAsync();
+
+        var user = _fixture.Create<User>();
+        var sameTime = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+        var songs = _fixture.CreateMany<Song>(4).ToList();
+        foreach (var song in songs)
+        {
+            song.AuthorId = user.Id;
+            song.Status = SongStatus.Approved;
+            song.CreatedAt = sameTime;
+        }
+        user.OwnedSongs = songs;
+        await _infrastructure.DataSeeder.SeedDataAsync(user);
+
+        _infrastructure.Client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", JwtBuilder.GenerateTestJWT());
+
+        var pageIds = new List<Guid>();
+        for (var page = 1; page <= 2; page++)
+        {
+            using var response = await _infrastructure.Client.GetAsync(
+                $"{TestConstants.SongsApiRoute}?PageNumber={page}&PageSize=2");
+            var result = await response.Content.ReadFromJsonAsync<PagedResponse<SongModel>>();
+            response.EnsureSuccessStatusCode();
+            pageIds.AddRange(result!.Data.Select(s => s.Id));
+        }
+
+        pageIds.Should().HaveCount(songs.Count);
+        pageIds.Should().OnlyHaveUniqueItems();
+        pageIds.Should().BeEquivalentTo(songs.Select(s => s.Id));
+    }
+
+    [Fact]
     public async Task GetAllSongs_Should_SetHasNextPageTrue_When_MoreItemsThanPage()
     {
         await _infrastructure.DataResetter.ResetDataAsync();
