@@ -7,6 +7,7 @@ using Vladify.BusinessLogic.Constants;
 using Vladify.BusinessLogic.Exceptions;
 using Vladify.BusinessLogic.Models.Pagination;
 using Vladify.BusinessLogic.Models.PlaylistModels;
+using Vladify.BusinessLogic.Models.SongModels;
 using Vladify.BusinessLogic.Services;
 using Vladify.DataAccess.Dtos.Pagination;
 using Vladify.DataAccess.Entities;
@@ -268,6 +269,67 @@ public class PlaylistServiceTest
 
         _playlistRepositoryMock.Verify(m => m.GetPlaylistsOfUserAsync(userId, paginationFilter.PageNumber, paginationFilter.PageSize, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task GetPlaylistSongsAsync_ShouldReturnPagedSongs_WhenPlaylistExists()
+    {
+        var playlistId = Guid.NewGuid();
+        var paginationFilter = new PaginationFilter(PageNumber: 2, PageSize: 10);
+        var playlistEntity = _fixture.Create<Playlist>();
+        var pagedSongs = new PagedResult<Song>
+        {
+            Data = _fixture.CreateMany<Song>(paginationFilter.PageSize).ToList(),
+            HasNextPage = true
+        };
+        var expectedResult = new PagedResponse<SongModel>
+        {
+            Data = _fixture.CreateMany<SongModel>(paginationFilter.PageSize).ToList(),
+            HasNextPage = true
+        };
+
+        _playlistRepositoryMock
+            .Setup(m => m.GetByIdAsync(playlistId, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(playlistEntity);
+        _playlistRepositoryMock
+            .Setup(m => m.GetPlaylistSongsAsync(playlistId, false, paginationFilter.PageNumber, paginationFilter.PageSize, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(pagedSongs);
+        _mapperMock
+            .Setup(m => m.Map<PagedResponse<SongModel>>(pagedSongs))
+            .Returns(expectedResult);
+
+        var result = await _playlistService.GetPlaylistSongsAsync(playlistId, false, paginationFilter, CancellationToken.None);
+
+        result.Should().BeSameAs(expectedResult);
+        result.Data.Should().HaveCount(paginationFilter.PageSize);
+        result.HasNextPage.Should().BeTrue();
+
+        _playlistRepositoryMock.Verify(m => m.GetByIdAsync(playlistId, false, It.IsAny<CancellationToken>()), Times.Once);
+        _playlistRepositoryMock.Verify(
+            m => m.GetPlaylistSongsAsync(playlistId, false, paginationFilter.PageNumber, paginationFilter.PageSize, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GetPlaylistSongsAsync_Should_ThrowNotFoundException_WhenPlaylistNotFound()
+    {
+        var playlistId = Guid.NewGuid();
+        var paginationFilter = new PaginationFilter();
+
+        _playlistRepositoryMock
+            .Setup(m => m.GetByIdAsync(playlistId, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Playlist?)null);
+
+        var act = async () => await _playlistService.GetPlaylistSongsAsync(playlistId, false, paginationFilter, CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>()
+            .WithMessage(ErrorMessageConstants.PlaylistNotFoundById);
+
+        _playlistRepositoryMock.Verify(
+            m => m.GetPlaylistSongsAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+
 
     [Fact]
     public async Task DeletePlaylistAsync_Should_ThrowNotFoundException_WhenNotFound()

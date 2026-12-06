@@ -7,8 +7,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Vladify.BusinessLogic.Models.Pagination;
 using Vladify.BusinessLogic.Models.PlaylistModels;
+using Vladify.BusinessLogic.Models.SongModels;
 using Vladify.DataAccess;
 using Vladify.DataAccess.Entities;
+using Vladify.DataAccess.Enums;
 using Vladify.IntegrationTests.Constants;
 using Vladify.IntegrationTests.Infrastructure;
 
@@ -327,5 +329,93 @@ public class PlaylistsControllerTest
 
         updatedPlaylistInDb.Should().NotBeNull();
         updatedPlaylistInDb!.Songs.Should().NotContain(s => s.Id == song.Id);
+    }
+
+    [Fact]
+    public async Task GetPlaylistSongs_Should_ReturnFirstPageWithAuthors_WhenPlaylistHasMultipleSongs()
+    {
+        await _infrastructure.DataResetter.ResetDataAsync();
+
+        var user = _fixture.Create<User>();
+
+        var songs = _fixture.CreateMany<Song>(4).ToList();
+        foreach (var song in songs)
+        {
+            song.AuthorId = user.Id;
+            song.Status = SongStatus.Approved;
+        }
+
+        var playlist = _fixture.Create<Playlist>();
+        playlist.AuthorId = user.Id;
+        playlist.Songs = songs;
+
+        user.OwnedSongs = songs;
+        user.Playlists = new List<Playlist>() { playlist };
+
+        await _infrastructure.DataSeeder.SeedDataAsync(user);
+
+        var jwt = JwtBuilder.GenerateTestJWT(user.EmailAddress);
+        _infrastructure.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+
+        try
+        {
+            using var response = await _infrastructure.Client.GetAsync(
+                $"{TestConstants.PlaylistsApiRoute}/{playlist.Id}/songs?PageNumber=1&PageSize=2");
+            var result = await response.Content.ReadFromJsonAsync<PagedResponse<SongModel>>();
+
+            response.EnsureSuccessStatusCode();
+
+            result.Should().NotBeNull();
+            result!.Data.Should().HaveCount(2);
+            result.HasNextPage.Should().BeTrue();
+            result.Data.Should().OnlyContain(s => s.Author == user.Name);
+        }
+        finally
+        {
+            await _infrastructure.DataResetter.ResetDataAsync();
+        }
+    }
+
+    [Fact]
+    public async Task GetPlaylistSongsAsync_Should_SetHasNextPageFalse_WhenLastPageIsFull()
+    {
+        await _infrastructure.DataResetter.ResetDataAsync();
+
+        var user = _fixture.Create<User>();
+        var songs = _fixture.CreateMany<Song>(4).ToList();
+        foreach (var song in songs)
+        {
+            song.AuthorId = user.Id;
+            song.Status = SongStatus.Approved;
+        }
+        var playlist = _fixture.Create<Playlist>();
+        playlist.Songs = songs;
+        playlist.AuthorId = user.Id;
+
+        user.Playlists = new List<Playlist>() { playlist };
+        user.OwnedSongs = songs;
+
+        await _infrastructure.DataSeeder.SeedDataAsync(user);
+
+        var jwt = JwtBuilder.GenerateTestJWT(user.EmailAddress);
+        _infrastructure.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+
+        try
+        {
+            using var response = await _infrastructure.Client.GetAsync(
+                $"{TestConstants.PlaylistsApiRoute}/{playlist.Id}/songs?PageNumber=1&PageSize=4");
+            var result = await response.Content.ReadFromJsonAsync<PagedResponse<SongModel>>();
+
+            response.EnsureSuccessStatusCode();
+
+            result.Should().NotBeNull();
+            result!.Data.Should().HaveCount(4);
+            result.HasNextPage.Should().BeFalse();
+            result.Data.Should().OnlyContain(s => s.Author == user.Name);
+        }
+        finally
+        {
+            await _infrastructure.DataResetter.ResetDataAsync();
+        }
     }
 }
