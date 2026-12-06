@@ -6,6 +6,7 @@ using Vladify.BusinessLogic.Exceptions;
 using Vladify.BusinessLogic.Extensions;
 using Vladify.BusinessLogic.Models.Pagination;
 using Vladify.BusinessLogic.Models.PlaylistModels;
+using Vladify.BusinessLogic.Models.SongModels;
 using Vladify.BusinessLogic.ServiceInterfaces;
 using Vladify.Filters;
 
@@ -58,6 +59,12 @@ public class PlaylistsController(IPlaylistService _playlistService, IMapper _map
             ?? throw new NotFoundException(ErrorMessageConstants.PlaylistNotFoundById);
 
         return playlist;
+    }
+
+    [HttpGet("{playlistId}/songs")]
+    public Task<PagedResponse<SongModel>> GetPlaylistSongs(Guid playlistId, [FromQuery] PaginationFilter paginationFilter, CancellationToken cancellationToken)
+    {
+        return _playlistService.GetPlaylistSongsAsync(playlistId, false, paginationFilter, cancellationToken);
     }
 
     [HttpGet]
