@@ -30,6 +30,12 @@ public class PlaylistRepository(ApplicationDbContext _context) : Repository<Play
         return playlist;
     }
 
+    public override Task<Playlist?> GetByIdAsync(Guid id, bool isTracking, CancellationToken cancellationToken)
+    {
+        return (isTracking ? _context.Playlists : _context.Playlists.AsNoTracking())
+            .Include(p => p.Owner)
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+    }
     public Task<Playlist?> GetPlaylistAsync(Guid id, bool isTracking, CancellationToken cancellationToken)
     {
         return (isTracking ? _context.Playlists : _context.Playlists.AsNoTracking())
@@ -57,13 +63,5 @@ public class PlaylistRepository(ApplicationDbContext _context) : Repository<Play
         return playlist;
     }
 
-    public Task<PagedResult<Song>> GetPlaylistSongsAsync(Guid playlistId, bool isTracking, int pageNumber, int pageSize, CancellationToken cancellationToken)
-    {
-        return _context.Playlists
-            .Where(p => p.Id == playlistId)
-            .SelectMany(p => p.Songs)
-            .Where(s => s.Status == SongStatus.Approved)
-            .OrderBy(s => s.Id)
-            .ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
-    }
+
 }
