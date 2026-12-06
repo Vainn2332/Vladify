@@ -56,4 +56,14 @@ public class PlaylistRepository(ApplicationDbContext _context) : Repository<Play
 
         return playlist;
     }
+
+    public Task<PagedResult<Song>> GetPlaylistSongsAsync(Guid playlistId, bool isTracking, int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        return _context.Playlists
+            .Where(p => p.Id == playlistId)
+            .SelectMany(p => p.Songs)
+            .Where(s => s.Status == SongStatus.Approved)
+            .OrderBy(s => s.Id)
+            .ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
+    }
 }
