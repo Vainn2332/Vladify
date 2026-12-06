@@ -3,6 +3,7 @@ using Vladify.BusinessLogic.Constants;
 using Vladify.BusinessLogic.Exceptions;
 using Vladify.BusinessLogic.Models.Pagination;
 using Vladify.BusinessLogic.Models.PlaylistModels;
+using Vladify.BusinessLogic.Models.SongModels;
 using Vladify.BusinessLogic.ServiceInterfaces;
 using Vladify.DataAccess.Entities;
 using Vladify.DataAccess.Interfaces;
@@ -39,6 +40,16 @@ public class PlaylistService(IPlaylistRepository _repository, ISongRepository _s
         return playlist is null ? null : MapToModel(playlist, requesterId);
     }
 
+    public async Task<PagedResponse<SongModel>> GetPlaylistSongsAsync(Guid playlistId, bool isTracking, PaginationFilter paginationFilter, CancellationToken cancellationToken)
+    {
+        _ = await _repository.GetByIdAsync(playlistId, false, cancellationToken)
+            ?? throw new NotFoundException(ErrorMessageConstants.PlaylistNotFoundById);
+
+        var songs = await _repository.GetPlaylistSongsAsync(playlistId, isTracking, paginationFilter.PageNumber, paginationFilter.PageSize, cancellationToken);
+
+        return _mapper.Map<PagedResponse<SongModel>>(songs);
+    }
+
     public async Task<PagedResponse<PlaylistModel>> GetPlaylistsOfUserAsync(Guid userId, PaginationFilter filter, CancellationToken cancellationToken)
     {
         var playlists = await _repository.GetPlaylistsOfUserAsync(userId, filter.PageNumber, filter.PageSize, cancellationToken);
@@ -54,7 +65,7 @@ public class PlaylistService(IPlaylistRepository _repository, ISongRepository _s
 
     public async Task<PlaylistModel> UpdatePlaylistAsync(PlaylistUpdateRequestModel playlistUpdateRequestModel, Guid requesterId, CancellationToken cancellationToken)
     {
-        var playlist = await _repository.GetPlaylistAsync(playlistUpdateRequestModel.Id, true, cancellationToken)
+        var playlist = await _repository.GetByIdAsync(playlistUpdateRequestModel.Id, true, cancellationToken)
            ?? throw new NotFoundException(ErrorMessageConstants.PlaylistNotFoundById);
         if (playlist.AuthorId != requesterId)
         {
@@ -99,7 +110,7 @@ public class PlaylistService(IPlaylistRepository _repository, ISongRepository _s
         Guid requesterId,
         CancellationToken cancellationToken)
     {
-        var playlist = await _repository.GetPlaylistAsync(playlistId, true, cancellationToken)
+        var playlist = await _repository.GetByIdAsync(playlistId, true, cancellationToken)
             ?? throw new NotFoundException(ErrorMessageConstants.PlaylistNotFoundById);
 
         var song = await _songRepository.GetApprovedSongByIdAsync(songId, true, cancellationToken)
@@ -120,4 +131,6 @@ public class PlaylistService(IPlaylistRepository _repository, ISongRepository _s
 
         return model;
     }
+
+
 }
