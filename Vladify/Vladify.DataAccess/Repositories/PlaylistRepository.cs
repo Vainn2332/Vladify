@@ -74,6 +74,4 @@ public class PlaylistRepository(ApplicationDbContext _context) : Repository<Play
 
         return playlist;
     }
-
-
 }
