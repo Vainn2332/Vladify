@@ -35,7 +35,7 @@ public class PlaylistService(IPlaylistRepository _repository, ISongRepository _s
 
     public async Task<PlaylistModel?> GetPlaylistByIdAsync(Guid playlistId, Guid requesterId, bool isTracking, CancellationToken cancellationToken)
     {
-        var playlist = await _repository.GetPlaylistAsync(playlistId, isTracking, cancellationToken);
+        var playlist = await _repository.GetByIdAsync(playlistId, isTracking, cancellationToken);
 
         return playlist is null ? null : MapToModel(playlist, requesterId);
     }
@@ -110,7 +110,7 @@ public class PlaylistService(IPlaylistRepository _repository, ISongRepository _s
         Guid requesterId,
         CancellationToken cancellationToken)
     {
-        var playlist = await _repository.GetByIdAsync(playlistId, true, cancellationToken)
+        var playlist = await _repository.GetPlaylistAsync(playlistId, true, cancellationToken)
             ?? throw new NotFoundException(ErrorMessageConstants.PlaylistNotFoundById);
 
         var song = await _songRepository.GetApprovedSongByIdAsync(songId, true, cancellationToken)
