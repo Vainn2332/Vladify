@@ -303,6 +303,46 @@ public class SongServiceTest
     }
 
     [Fact]
+    public async Task RejectSongAsync_ShouldReturnRejectedSong_WhenFound()
+    {
+        var songId = Guid.NewGuid();
+        var songEntity = _fixture.Create<Song>();
+
+        var expectedModel = _fixture.Create<SongModel>();
+        expectedModel.Status = SongStatus.Rejected;
+
+        _songRepositoryMock.Setup(m => m.GetByIdAsync(songId, It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(songEntity);
+        _mapperMock.Setup(m => m.Map<SongModel>(It.IsAny<Song>()))
+            .Returns(expectedModel);
+
+        var result = await _songService.RejectSongAsync(songId, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(SongStatus.Rejected, result.Status);
+
+        _songRepositoryMock.Verify(m => m.GetByIdAsync(songId, It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
+        _songRepositoryMock.Verify(m => m.UpdateAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RejectSongAsync_ShouldThrowNotFoundException_WhenNotFound()
+    {
+        var invalidSongId = Guid.NewGuid();
+
+        _songRepositoryMock.Setup(m => m.GetByIdAsync(invalidSongId, It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Song?)null);
+
+        var exception = await Assert.ThrowsAsync<NotFoundException>(() =>
+            _songService.RejectSongAsync(invalidSongId, CancellationToken.None));
+
+        Assert.Equal("Song with such id not found!", exception.Message);
+
+        _songRepositoryMock.Verify(m => m.GetByIdAsync(invalidSongId, It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
+        _songRepositoryMock.Verify(m => m.UpdateAsync(It.IsAny<Song>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task DeleteSongAsync_Should_ReturnNotFoundException_WhenNotFound()
     {
         var invalidSongId = Guid.NewGuid();

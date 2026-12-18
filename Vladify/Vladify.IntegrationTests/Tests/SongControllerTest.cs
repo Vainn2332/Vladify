@@ -376,6 +376,69 @@ public class SongControllerTest
     }
 
     [Fact]
+    public async Task RejectSongAsync_ShouldUpdateSongStatusToRejected_When_ValidInput()
+    {
+        await _infrastructure.DataResetter.ResetDataAsync();
+
+        var user = _fixture.Create<User>();
+        var song = _fixture.Create<Song>();
+        song.Status = SongStatus.Approved;
+        song.AuthorId = user.Id;
+        user.OwnedSongs = new List<Song>() { song };
+
+        var testUser = await _infrastructure.DataSeeder.SeedDataAsync(user);
+
+
+        var jwt = JwtBuilder.GenerateTestJWT(testUser.EmailAddress, true);
+        _infrastructure.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+
+        using var response = await _infrastructure.Client.PatchAsJsonAsync($"{TestConstants.SongsApiRoute}/{song.Id}/reject", new { });
+        var result = await response.Content.ReadFromJsonAsync<SongModel>();
+
+        await _infrastructure.DataResetter.ResetDataAsync();
+
+        using var scope = _infrastructure.Factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var songInDb = await context.Songs.FirstOrDefaultAsync(s => s.Id == song.Id);
+
+        response.EnsureSuccessStatusCode();
+        response.Should().NotBeNull();
+
+        songInDb?.Status.Should().Be(SongStatus.Rejected);
+        result?.Status.Should().Be(SongStatus.Rejected);
+    }
+
+    [Fact]
+    public async Task RejectSongAsync_ShouldReturnForbidden_When_UserIsNotAdmin()
+    {
+        await _infrastructure.DataResetter.ResetDataAsync();
+
+        var user = _fixture.Create<User>();
+        var song = _fixture.Create<Song>();
+        song.Status = SongStatus.Pending;
+        song.AuthorId = user.Id;
+        user.OwnedSongs = new List<Song>() { song };
+
+        var testUser = await _infrastructure.DataSeeder.SeedDataAsync(user);
+
+        var jwt = JwtBuilder.GenerateTestJWT(testUser.EmailAddress);
+        _infrastructure.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+
+        using var response = await _infrastructure.Client.PatchAsJsonAsync($"{TestConstants.SongsApiRoute}/{song.Id}/reject", new { });
+
+        await _infrastructure.DataResetter.ResetDataAsync();
+
+        using var scope = _infrastructure.Factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var songInDb = await context.Songs.FirstOrDefaultAsync(s => s.Id == song.Id);
+
+        response.Should().NotBeNull();
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        songInDb?.Status.Should().Be(SongStatus.Pending);
+    }
+
+    [Fact]
     public async Task DeleteSongAsync_Should_DeleteSong_When_ValidInput()
     {
         await _infrastructure.DataResetter.ResetDataAsync();
