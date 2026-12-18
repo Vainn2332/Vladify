@@ -7,5 +7,4 @@ public static class ClaimConstants
     public const string CustomEmailClaimName = _baseClaimNamespace + "email";
 
     public const string Roles = _baseClaimNamespace + "roles";
-
 }
