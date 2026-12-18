@@ -119,6 +119,18 @@ public class SongService(
         return _mapper.Map<SongModel>(updatedSong);
     }
 
+    public async Task<SongModel> RejectSongAsync(Guid songId, CancellationToken cancellationToken)
+    {
+        var song = await _songRepository.GetByIdAsync(songId, true, cancellationToken)
+            ?? throw new NotFoundException("Song with such id not found!");
+
+        song.Status = SongStatus.Rejected;
+
+        var updatedSong = await _songRepository.UpdateAsync(song, cancellationToken);
+
+        return _mapper.Map<SongModel>(updatedSong);
+    }
+
     public async Task DeleteSongAsync(Guid songId, Guid requesterId, CancellationToken cancellationToken)
     {
         var song = await _songRepository.GetByIdAsync(songId, true, cancellationToken)

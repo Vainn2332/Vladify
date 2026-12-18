@@ -6,6 +6,7 @@ using Vladify.BusinessLogic.Extensions;
 using Vladify.BusinessLogic.Models.Pagination;
 using Vladify.BusinessLogic.Models.SongModels;
 using Vladify.BusinessLogic.ServiceInterfaces;
+using Vladify.Constants;
 using Vladify.Dtos;
 using Vladify.Filters;
 namespace Vladify.Controllers;
@@ -88,6 +89,13 @@ public class SongsController(ISongService _songService, IUserService _userServic
         songUpdateDto.Id = id;
 
         return await _songService.UpdateSongAsync(songUpdateDto, user.Id, cancellationToken);
+    }
+
+    [HttpPatch("{songId}/reject")]
+    [Authorize(Policy = PolicyConstants.AdminOnly)]
+    public Task<SongModel> RejectSong(Guid songId, CancellationToken cancellationToken = default)
+    {
+        return _songService.RejectSongAsync(songId, cancellationToken);
     }
 
     [HttpDelete("{id}")]

@@ -9,7 +9,7 @@ namespace Vladify.IntegrationTests.Infrastructure;
 
 public static class JwtBuilder
 {
-    public static string GenerateTestJWT(string userEmail = TestConstants.TestJwtEmailClaimValue)
+    public static string GenerateTestJWT(string userEmail = TestConstants.TestJwtEmailClaimValue, bool isAdmin = false)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestConstants.TestSecretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -17,6 +17,11 @@ public static class JwtBuilder
         {
             new Claim(ClaimConstants.CustomEmailClaimName, userEmail)
         };
+
+        if (isAdmin)
+        {
+            claims.Add(new Claim(ClaimConstants.Roles, AppRoles.Admin));
+        }
 
         var token = new JwtSecurityToken(
             issuer: TestConstants.Issuer,

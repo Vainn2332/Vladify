@@ -10,5 +10,6 @@ public interface ISongService
     public Task<PagedResponse<SongModel>> GetSongsOfAuthorAsync(PaginationFilter filter, Guid authorId, Guid requesterId, CancellationToken cancellationToken);
     public Task<SongModel> AddSongAsync(SongAddDto songAddDto, CancellationToken cancellationToken);
     public Task<SongModel> UpdateSongAsync(SongUpdateDto songUpdateDto, Guid requesterId, CancellationToken cancellationToken);
+    public Task<SongModel> RejectSongAsync(Guid songId, CancellationToken cancellationToken);
     public Task DeleteSongAsync(Guid songId, Guid requesterId, CancellationToken cancellationToken);
 }
