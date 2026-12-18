@@ -2,7 +2,9 @@
 
 public static class ClaimConstants
 {
-    public const string BaseClaimNamespace = "https://vladify.com/";
+    private const string _baseClaimNamespace = "https://vladify.com/";
 
-    public const string CustomEmailClaimName = $"{BaseClaimNamespace}email";
+    public const string CustomEmailClaimName = _baseClaimNamespace + "email";
+
+    public const string Roles = _baseClaimNamespace + "roles";
 }

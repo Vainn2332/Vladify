@@ -2,6 +2,7 @@
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Scalar.AspNetCore;
+using Vladify.BusinessLogic.Constants;
 using Vladify.BusinessLogic.Exceptions;
 using Vladify.BusinessLogic.Extensions;
 using Vladify.BusinessLogic.Options;
@@ -18,7 +19,7 @@ public static class ApiExtensions
         services
             .AddOpenApiDocumentation(configuration)
             .AddJwtBasedAuthentication(configuration)
-            .AddAuthorization()
+            .AddPolicyBasedAuthorization()
             .AddHttpClient()
             .AddCors(configuration)
             .ConfigureOptions(configuration)
@@ -120,6 +121,18 @@ public static class ApiExtensions
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true
                 };
+            });
+
+        return services;
+    }
+
+    public static IServiceCollection AddPolicyBasedAuthorization(this IServiceCollection services)
+    {
+        services.AddAuthorizationBuilder()
+            .AddPolicy(PolicyConstants.AdminOnly, policy =>
+            {
+                policy.RequireAuthenticatedUser();
+                policy.RequireClaim(ClaimConstants.Roles, AppRoles.Admin);
             });
 
         return services;
