@@ -128,14 +128,12 @@ public static class ApiExtensions
 
     public static IServiceCollection AddPolicyBasedAuthorization(this IServiceCollection services)
     {
-        services.AddAuthorization(options =>
-        {
-            options.AddPolicy(PolicyConstants.AdminOnly, policy =>
+        services.AddAuthorizationBuilder()
+            .AddPolicy(PolicyConstants.AdminOnly, policy =>
             {
                 policy.RequireAuthenticatedUser();
                 policy.RequireClaim(ClaimConstants.Roles, AppRoles.Admin);
             });
-        });
 
         return services;
     }
