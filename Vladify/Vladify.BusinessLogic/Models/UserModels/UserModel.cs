@@ -1,6 +1,4 @@
-﻿using Vladify.DataAccess.Enums;
-
-namespace Vladify.BusinessLogic.Models.UserModels;
+﻿namespace Vladify.BusinessLogic.Models.UserModels;
 
 public class UserModel
 {
@@ -13,6 +11,4 @@ public class UserModel
     public required string EmailAddress { get; set; }
 
     public required int Age { get; set; }
-
-    public Gender Gender { get; set; } = Gender.Undefined;
 }
