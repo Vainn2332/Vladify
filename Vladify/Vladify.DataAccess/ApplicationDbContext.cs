@@ -15,6 +15,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         modelBuilder.ApplyConfiguration(new UserDbConfig());
         modelBuilder.ApplyConfiguration(new SongDbConfig());
+        modelBuilder.ApplyConfiguration(new PlaylistDbConfig());
 
         base.OnModelCreating(modelBuilder);
 

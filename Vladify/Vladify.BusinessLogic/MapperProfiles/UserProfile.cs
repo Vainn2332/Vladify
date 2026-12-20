@@ -11,8 +11,6 @@ public class UserProfile : Profile
     {
         CreateMap<UserRequestModel, User>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())
-            .ForMember(dest => dest.Gender, opt => opt.Ignore())
-            .ForMember(dest => dest.Age, opt => opt.Ignore())
             .ForMember(dest => dest.OwnedSongs, opt => opt.Ignore())
             .ForMember(dest => dest.Playlists, opt => opt.Ignore());
 
