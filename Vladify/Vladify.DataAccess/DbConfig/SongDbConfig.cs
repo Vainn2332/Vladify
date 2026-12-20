@@ -7,7 +7,7 @@ namespace Vladify.DataAccess.DbConfig;
 
 file static class Constraints
 {
-    public const int MaxUrlLength = 30;
+    public const int MaxUrlLength = 50;
 }
 
 public class SongDbConfig : IEntityTypeConfiguration<Song>
