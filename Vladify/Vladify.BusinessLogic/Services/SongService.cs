@@ -36,7 +36,7 @@ public class SongService(
         }
 
         var song = _mapper.Map<Song>(songAddDto);
-        song.Status = SongStatus.Pending;
+        song.Status = SongStatus.Approved;
 
         var newSong = _songRepository.AddWithoutSaveChanges(song);
 
